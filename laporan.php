@@ -85,8 +85,10 @@ foreach ($dataLaporan as $row) {
     <link rel="stylesheet" href="assets/css/customer.css">
     <link rel="stylesheet" href="assets/css/app-theme.css?v=20261123-1">
     <link rel="stylesheet" href="assets/css/form-polish.css?v=20261124-1">
+    <link rel="stylesheet" href="assets/css/report-details.css?v=20261209-1">
+    <script src="assets/js/report-details.js?v=20261209-1" defer></script>
 </head>
-<body>
+<body class="report-page">
     <div class="app-layout">
         <!-- SIDEBAR -->
         <?php $activePage = 'laporan'; require __DIR__ . '/includes/sidebar.php'; ?>
@@ -98,7 +100,6 @@ foreach ($dataLaporan as $row) {
             <p class="breadcrumb">Pantau nilai proyek, penggunaan material, dan
                 perkembangan customer.</p>
 
-            <p>Nilai proyek selesai &amp; lunas dalam filter: <strong>Rp <?= number_format($totLunas, 0, ',', '.') ?></strong>. Total estimasi mencakup semua status yang dipilih dan bukan total pembayaran.</p>
             <!-- FORM FILTER PERIODE & KRITERIA -->
             <div class="report-filter-card">
                 <form method="GET" class="filter-form-grid">
@@ -177,7 +178,7 @@ foreach ($dataLaporan as $row) {
             <!-- TABEL DATA LAPORAN -->
             <div class="card-box">
                 <div
-                    style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                    class="report-table-heading">
                     <h3 class="box-title" style="margin-bottom: 0;">Rincian Transaksi
                         Estimasi</h3>
                     <a href="cetak_laporan.php?tgl_mulai=<?= urlencode( $tglMulai ) ?>&tgl_selesai=<?= urlencode( $tglSelesai ) ?>&id_karpet=<?= $filterKarpet ?>&metode=<?= urlencode( $filterMetode ) ?>&status=<?= urlencode($filterStatus) ?>"
@@ -192,79 +193,55 @@ foreach ($dataLaporan as $row) {
                 </div>
 
                 <div class="table-report-wrapper">
-                    <table class="table-report">
-                        <thead>
-                            <tr>
-                                <th>No</th>
-                                <th>No. Estimasi</th>
-                                <th>Tanggal</th>
-                                <th>Pelanggan / Proyek</th>
-                                <th>Status proyek</th><th>Ruangan</th>
-                                <th>Karpet Roll</th>
-                                <th>Arah & Metode</th>
-                                <th>Kebutuhan Roll</th>
-                                <th>Sambung / Obras</th>
-                                <th>Sisa (Waste)</th>
-                                <th style="text-align: right;">Total Biaya</th>
-                            </tr>
-                        </thead>
+                    <table class="table-report report-compact">
+                        <thead><tr><th>Estimasi / Tanggal</th><th>Pelanggan</th><th>Status proyek</th><th>Total Biaya</th><th>Detail</th></tr></thead>
                         <tbody>
-                            <?php if (empty($dataLaporan)): ?>
+                        <?php if (!$dataLaporan): ?><tr><td colspan="5" class="report-empty">Tidak ditemukan data estimasi pada filter yang dipilih.</td></tr><?php endif; ?>
+                        <?php foreach ($dataLaporan as $index => $row): ?>
                             <tr>
-                                <td colspan="12"
-                                    style="text-align: center; color: #94a3b8; padding: 30px;">
-                                    Tidak ditemukan data estimasi pada rentang periode
-                                    yang dipilih.
-                                </td>
+                                <td data-label="Estimasi"><strong><?= customer_escape($row['kode_estimasi']) ?></strong><small class="report-date"><?= date('d/m/Y', strtotime($row['tanggal_estimasi'])) ?></small></td>
+                                <td data-label="Pelanggan"><?= customer_escape($row['nama_pelanggan']) ?></td>
+                                <td data-label="Status"><span class="report-status status-<?= customer_escape($row['status_proyek']) ?>"><?= customer_escape(project_status_label($row['status_proyek'])) ?></span></td>
+                                <td data-label="Total Biaya"><strong>Rp <?= number_format($row['total_biaya'], 0, ',', '.') ?></strong></td>
+                                <td data-label="Detail"><button type="button" class="report-detail-button" data-report-detail="report-detail-<?= $index ?>" aria-label="Detail estimasi <?= customer_escape($row['kode_estimasi']) ?>"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><span>Detail</span></button></td>
                             </tr>
-                            <?php else: ?>
-                            <?php $no = 1; foreach ($dataLaporan as $row): ?>
-                            <tr>
-                                <td><?= $no++ ?></td>
-                                <td><strong><?= htmlspecialchars( $row['kode_estimasi'] ) ?></strong></td>
-                                <td><?= date( 'd/m/Y', strtotime($row['tanggal_estimasi']) ) ?></td>
-                                <td><?= htmlspecialchars( $row['nama_pelanggan'] ) ?></td><td><?= customer_escape(project_status_label($row['status_proyek'])) ?></td>
-                                <td><?= htmlspecialchars( $row['nama_ruangan'] ) ?></td>
-                                <td><?= htmlspecialchars( $row['nama_karpet'] ) ?></td>
-                                <td>
-                                    <span class="badge-tag <?= $row[ 'arah_pemasangan' ] === 'Vertikal' ? 'vert' : 'horiz' ?>">
-                                        <?= htmlspecialchars( $row['arah_pemasangan'] ) ?>
-                                    </span>
-                                    <span class="badge-tag <?= $row[ 'metode_pemasangan' ] === 'Permanen' ? 'perm' : 'seam' ?>">
-                                        <?= htmlspecialchars( $row['metode_pemasangan'] ) ?>
-                                    </span>
-                                </td>
-                                <td><strong><?= number_format( $row['total_meter_lari'], 1 ) ?> m lari</strong></td>
-                                <td>
-                                    <?php if ( $row['metode_pemasangan'] === 'Disambung' ): ?>
-                                    <?= number_format( $row['total_sambungan'], 1 ) ?> m / <?= number_format( $row['total_obras'], 1 ) ?> m
-                                    <?php else: ?>
-                                    <em style="color:#64748b;">Full Lem</em>
-                                    <?php endif; ?>
-                                </td>
-                                <td><span style="color: #ef4444;"><?= number_format( $row['luas_waste'], 1 ) ?>
-                                        m²</span></td>
-                                <td style="text-align: right; font-weight: 700;">
-                                    Rp <?= number_format( $row['total_biaya'], 0, ',', '.' ) ?>
-                                </td>
-                            </tr>
-                            <?php endforeach; ?>
-                            <?php endif; ?>
+                        <?php endforeach; ?>
                         </tbody>
-                        <tfoot>
-                            <tr>
-                                <td colspan="8" style="text-align: right;">TOTAL
-                                    KESELURUHAN:</td>
-                                <td><?= number_format($totMeterLari, 1) ?> m lari</td>
-                                <td>-</td>
-                                <td><?= number_format($totWaste, 1) ?> m²</td>
-                                <td style="text-align: right; color: #a31d24;">Rp
-                                    <?= number_format( $totBiaya, 0, ',', '.' ) ?></td>
-                            </tr>
-                        </tfoot>
+                        <tfoot><tr><td colspan="3">Total keseluruhan</td><td colspan="2">Rp <?= number_format($totBiaya, 0, ',', '.') ?></td></tr></tfoot>
                     </table>
                 </div>
             </div>
+            <dialog id="report-detail-modal" class="report-detail-modal" aria-labelledby="report-detail-title">
+                <div class="report-modal-heading"><h2 id="report-detail-title">Detail Estimasi</h2><button type="button" data-close-report aria-label="Tutup detail" class="report-modal-close">×</button></div>
+                <div id="report-detail-content"></div>
+                <div class="report-modal-footer"><button type="button" class="report-detail-button" data-close-report>Tutup</button></div>
+            </dialog>
+            <?php foreach ($dataLaporan as $index => $row): ?>
+            <template id="report-detail-<?= $index ?>">
+                <p class="report-detail-code"><?= customer_escape($row['kode_estimasi']) ?></p>
+                <dl class="report-detail-grid">
+                <?php
+                $details = [
+                    'Tanggal' => date('d/m/Y', strtotime($row['tanggal_estimasi'])),
+                    'Pelanggan' => $row['nama_pelanggan'],
+                    'Status proyek' => project_status_label($row['status_proyek']),
+                    'Ruangan' => $row['nama_ruangan'],
+                    'Karpet Roll' => $row['nama_karpet'],
+                    'Lebar Roll' => number_format($row['lebar_roll'], 2) . ' m',
+                    'Arah pemasangan' => $row['arah_pemasangan'],
+                    'Metode pemasangan' => $row['metode_pemasangan'],
+                    'Kebutuhan Roll' => number_format($row['total_meter_lari'], 1) . ' m lari',
+                    'Luas bersih' => number_format($row['total_luas'], 1) . ' m²',
+                    'Sambung / Obras' => $row['metode_pemasangan'] === 'Disambung' ? number_format($row['total_sambungan'], 1) . ' m / ' . number_format($row['total_obras'], 1) . ' m' : 'Full Lem',
+                    'Sisa (Waste)' => number_format($row['luas_waste'], 1) . ' m²',
+                ];
+                foreach ($details as $label => $value): ?>
+                    <div><dt><?= customer_escape($label) ?></dt><dd><?= customer_escape($value) ?></dd></div>
+                <?php endforeach; ?>
+                </dl>
+                <div class="report-detail-total"><span>Total biaya</span><strong>Rp <?= number_format($row['total_biaya'], 0, ',', '.') ?></strong></div>
+            </template>
+            <?php endforeach; ?>
         </main>
     </div>
 </body>

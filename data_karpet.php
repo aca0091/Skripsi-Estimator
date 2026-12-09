@@ -7,7 +7,7 @@ require_once __DIR__ . '/require.php';
 require_once __DIR__ . '/quotation_helpers.php';
 $error = '';
 $search = trim($_GET['search'] ?? '');
-$editId = max(0, (int) ($_GET['edit'] ?? 0));
+$editId = max(0, (int) (($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save') ? ($_POST['id_karpet'] ?? 0) : ($_GET['edit'] ?? 0)));
 $form = ['kode_karpet'=>'', 'nama_karpet'=>'', 'lebar_roll'=>'4', 'motif'=>'Polos', 'harga_per_m_lari'=>'', 'stok_meter_lari'=>'0'];
 if ($editId) {
     $stmt = $pdo->prepare('SELECT * FROM tb_karpet WHERE id_karpet=?');
@@ -55,6 +55,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $stmt = $pdo->prepare('SELECT * FROM tb_karpet WHERE kode_karpet LIKE ? OR nama_karpet LIKE ? OR motif LIKE ? ORDER BY id_karpet DESC');
 $stmt->execute(array_fill(0, 3, '%' . $search . '%'));
 $karpetList = $stmt->fetchAll();
+$openModal = $editId > 0 || ($error !== '' && ($_POST['action'] ?? '') === 'save');
+function carpet_icon($name) {
+    $paths = [
+        'plus' => '<path d="M12 5v14M5 12h14"/>',
+        'search' => '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/>',
+        'edit' => '<path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15z"/>',
+        'delete' => '<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>',
+        'close' => '<path d="m6 6 12 12M6 18 18 6"/>',
+    ];
+    return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $paths[$name] . '</svg>';
+}
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -64,76 +75,84 @@ $karpetList = $stmt->fetchAll();
     <title>Data Karpet - CV. Plastik Indah</title>
     <link rel="icon" type="image/png" href="assets/images/logo_estimasi.png">
     <link rel="stylesheet" href="assets/css/dash.css?v=20261123-sidebar2">
-    <link rel="stylesheet" href="assets/css/data_karpet.css">
     <link rel="stylesheet" href="assets/css/app-theme.css?v=20261123-1">
     <link rel="stylesheet" href="assets/css/form-polish.css?v=20261124-1">
+    <link rel="stylesheet" href="assets/css/data_karpet.css?v=20261209-modal1">
+    <script src="assets/js/carpet-modal.js?v=20261209-1" defer></script>
 </head>
-<body>
+<body class="carpet-page">
     <div class="app-layout">
         <?php $activePage = 'data_karpet'; require __DIR__ . '/includes/sidebar.php'; ?>
 
         <main class="main-body">
             <?php require __DIR__ . '/includes/app_toolbar.php'; ?>
-            <h1 class="main-title">Data Karpet</h1>
-            <p class="breadcrumb">Kelola katalog, harga, dan ketersediaan karpet
-                perusahaan.</p>
+            <div class="carpet-page-heading">
+                <div><h1 class="main-title">Data Karpet</h1>
+                <p class="breadcrumb">Kelola katalog, harga, dan ketersediaan karpet perusahaan.</p></div>
+                <button type="button" class="carpet-primary" id="add-carpet"><?= carpet_icon('plus') ?> Tambah Karpet</button>
+            </div>
 
-            <?php if ($error): ?><p class="karpet-alert error" role="alert"><?= quotation_escape($error) ?></p><?php endif; ?>
+            <?php if ($error && !$openModal): ?><p class="karpet-alert error" role="alert"><?= quotation_escape($error) ?></p><?php endif; ?>
             <?php if (isset($_GET['saved'])): ?><p class="karpet-alert" role="status">Perubahan data karpet berhasil disimpan.</p><?php endif; ?>
-            <div class="karpet-grid">
-                <!-- Form Tambah -->
-                <div class="card-box">
-                    <h3 class="box-title"><?= $editId ? 'Ubah Data Karpet' : 'Tambah Jenis Karpet Roll' ?></h3>
-                    <form method="POST">
+            <dialog id="carpet-modal" class="carpet-modal" aria-labelledby="carpet-modal-title" data-auto-open="<?= $openModal ? '1' : '0' ?>">
+                <div class="carpet-modal-header">
+                    <div><h2 id="carpet-modal-title"><?= $editId ? 'Ubah Data Karpet' : 'Tambah Karpet' ?></h2><p>Lengkapi informasi karpet di bawah ini.</p></div>
+                    <button type="button" class="carpet-icon-button" data-close-modal aria-label="Tutup formulir" title="Tutup"><?= carpet_icon('close') ?></button>
+                </div>
+                <?php if ($error && $openModal): ?><p class="karpet-alert error" role="alert"><?= quotation_escape($error) ?></p><?php endif; ?>
+                    <form method="POST" id="carpet-form">
                         <input type="hidden" name="action" value="save">
                         <input type="hidden" name="csrf" value="<?= quotation_token() ?>">
                         <input type="hidden" name="id_karpet" value="<?= $editId ?>">
-                        <div class="form-group-k">
-                            <label>Kode Karpet</label>
-                            <input type="text" name="kode_karpet" value="<?= quotation_escape($form['kode_karpet']) ?>"
+                        <div class="carpet-form-grid"><div class="form-group-k">
+                            <label for="carpet-kode_karpet">Kode Karpet</label>
+                            <input type="text" id="carpet-kode_karpet" name="kode_karpet" value="<?= quotation_escape($form['kode_karpet']) ?>"
                                 placeholder="Misal: KRP-05" required>
                         </div>
                         <div class="form-group-k">
-                            <label>Nama Karpet</label>
-                            <input type="text" name="nama_karpet" value="<?= quotation_escape($form['nama_karpet']) ?>"
+                            <label for="carpet-nama_karpet">Nama Karpet</label>
+                            <input type="text" id="carpet-nama_karpet" name="nama_karpet" value="<?= quotation_escape($form['nama_karpet']) ?>"
                                 placeholder="Misal: Santana Blue Pattern" required>
                         </div>
                         <div class="form-group-k">
-                            <label>Lebar Roll (Meter)</label>
-                            <input type="number" step="0.0001" min="0.0001" name="lebar_roll" value="<?= quotation_escape($form['lebar_roll']) ?>"
+                            <label for="carpet-lebar_roll">Lebar Roll (Meter)</label>
+                            <input type="number" step="0.0001" min="0.0001" id="carpet-lebar_roll" name="lebar_roll" value="<?= quotation_escape($form['lebar_roll']) ?>"
                                 required>
                         </div>
                         <div class="form-group-k">
-                            <label>Motif Karpet</label>
-                            <select name="motif" required>
+                            <label for="carpet-motif">Motif Karpet</label>
+                            <select id="carpet-motif" name="motif" required>
                                 <option value="Polos" <?= $form['motif'] === 'Polos' ? 'selected' : '' ?>>Polos</option>
                                 <option value="Bermotif" <?= $form['motif'] === 'Bermotif' ? 'selected' : '' ?>>Bermotif</option>
                             </select>
                         </div>
                         <div class="form-group-k">
-                            <label>Harga per Meter Panjang / Meter Lari (Rp)</label>
-                            <input type="number" min="0" step="0.01" name="harga_per_m_lari" value="<?= quotation_escape($form['harga_per_m_lari']) ?>"
+                            <label for="carpet-harga_per_m_lari">Harga per Meter Panjang / Meter Lari (Rp)</label>
+                            <input type="number" min="0" step="0.01" id="carpet-harga_per_m_lari" name="harga_per_m_lari" value="<?= quotation_escape($form['harga_per_m_lari']) ?>"
                                 placeholder="Contoh: 480000" required>
                         </div>
                         <div class="form-group-k">
-                            <label>Stok Meter Lari Tersedia (m)</label>
-                            <input type="number" step="0.0001" min="0" name="stok_meter_lari"
+                            <label for="carpet-stok_meter_lari">Stok Meter Lari Tersedia (m)</label>
+                            <input type="number" step="0.0001" min="0" id="carpet-stok_meter_lari" name="stok_meter_lari"
                                 value="<?= quotation_escape($form['stok_meter_lari']) ?>" required>
                         </div>
-                        <button type="submit" class="btn-add">Simpan Data Karpet</button>
-                        <?php if ($editId): ?><a class="karpet-cancel" href="data_karpet.php?search=<?= urlencode($search) ?>">Batal mengubah</a><?php endif; ?>
-                    </form>
-                </div>
+                        </div><div class="carpet-modal-footer">
+                            <button type="button" class="carpet-secondary" data-close-modal>Batal</button>
+                            <button type="submit" class="carpet-primary">Simpan Karpet</button>
+                        </div>
 
+                    </form>
+            </dialog>
+            <div class="karpet-grid">
                 <!-- Tabel Data -->
                 <div class="card-box">
-                    <h3 class="box-title">Daftar Karpet CV. Plastik Indah</h3>
+                    <div class="carpet-list-toolbar"><div class="carpet-list-title"><h3 class="box-title">Daftar Karpet</h3><span class="carpet-count"><?= count($karpetList) ?> karpet</span></div>
                     <form method="get" class="karpet-search">
                         <input type="search" name="search" aria-label="Cari karpet" placeholder="Cari kode, nama, atau motif…" value="<?= quotation_escape($search) ?>">
-                        <button type="submit">Cari</button>
-                        <?php if ($search !== ''): ?><a href="data_karpet.php">Reset</a><?php endif; ?>
+                        <button type="submit" class="carpet-icon-button search-button" aria-label="Cari karpet" title="Cari"><?= carpet_icon('search') ?></button>
+                        <?php if ($search !== ''): ?><a href="data_karpet.php" class="carpet-icon-button" aria-label="Reset pencarian" title="Reset pencarian"><?= carpet_icon('close') ?></a><?php endif; ?>
                     </form>
-                    <p class="karpet-note"><?= count($karpetList) ?> karpet ditemukan. Karpet yang sudah digunakan dalam estimasi tidak dapat dihapus.</p>
+                    </div>
                     <div class="karpet-table-wrap"><table class="table-custom">
                         <thead>
                             <tr>
@@ -164,17 +183,18 @@ $karpetList = $stmt->fetchAll();
                                 <td>Rp <?= number_format( $hargaLari, 0, ',', '.' ) ?> / m</td>
                                 <td><strong><?= number_format( $stokLari, 1 ) ?> m lari</strong></td>
                                 <td><div class="karpet-actions">
-                                    <a href="data_karpet.php?edit=<?= (int)$k['id_karpet'] ?>&search=<?= urlencode($search) ?>">Ubah</a>
+                                    <a href="data_karpet.php?edit=<?= (int)$k['id_karpet'] ?>&search=<?= urlencode($search) ?>" class="carpet-icon-button" aria-label="Ubah <?= quotation_escape($k['nama_karpet']) ?>" title="Ubah karpet"><?= carpet_icon('edit') ?></a>
                                     <form method="post" onsubmit="return confirm('Hapus karpet ini? Tindakan ini tidak dapat dibatalkan.')">
                                         <input type="hidden" name="csrf" value="<?= quotation_token() ?>">
                                         <input type="hidden" name="id_karpet" value="<?= (int)$k['id_karpet'] ?>">
-                                        <button name="action" value="delete" class="karpet-delete">Hapus</button>
+                                        <button name="action" value="delete" class="carpet-icon-button karpet-delete" aria-label="Hapus <?= quotation_escape($k['nama_karpet']) ?>" title="Hapus karpet"><?= carpet_icon('delete') ?></button>
                                     </form>
                                 </div></td>
                             </tr>
                             <?php endforeach; ?>
                         </tbody>
                     </table></div>
+                    <p class="karpet-note">Karpet yang sudah digunakan dalam estimasi tetap disimpan untuk menjaga riwayat proyek.</p>
                 </div>
             </div>
         </main>

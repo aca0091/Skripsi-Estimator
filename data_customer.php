@@ -190,7 +190,7 @@ $customers = $stmt->fetchAll();
             <?php if ($id): ?>
             <section class="customer-card customer-identity">
                 <div class="customer-section-heading">
-                    <div><span class="customer-eyebrow">CUSTOMER #<?= (int) $id ?></span>
+                    <div><span class="customer-eyebrow">CUSTOMER</span>
                         <h2><?= customer_escape( $customer['nama_customer'] ) ?></h2>
                     </div>
                     <span class="customer-badge"><?= $projectCount > 1
@@ -338,10 +338,13 @@ $customers = $stmt->fetchAll();
                             <?php foreach ($customers as $c): ?>
                             <tr>
                                 <td><strong><?= customer_escape( $c['nama_customer'] ) ?></strong>
-                                    <small>#<?= (int) $c['id_customer'] ?></small><?php if ( $c['jumlah_proyek'] > 1 ): ?><br><span
+                                    <?php if ( $c['jumlah_proyek'] > 1 ): ?><br><span
                                         class="customer-badge">Repeat
                                         Customer</span><?php endif; ?></td>
-                                <td><?= customer_escape( $c['kontak_person'] ?: '—' ) ?><br><?= customer_escape( $c['telepon'] ?: '—' ) ?><br><?= customer_escape($c['email'] ?: '—') ?>
+                                <td>
+                                    <div><span class="customer-note">Kontak Person:</span> <?= customer_escape($c['kontak_person'] ?: '—') ?></div>
+                                    <div><span class="customer-note">Telepon:</span> <?= customer_escape($c['telepon'] ?: '—') ?></div>
+                                    <div><span class="customer-note">Email:</span> <?= customer_escape($c['email'] ?: '—') ?></div>
                                 </td>
                                 <td><?= date('d/m/Y', strtotime($c['tanggal_daftar'])) ?></td>
                                 <td><strong><?= (int) $c[ 'jumlah_proyek' ] ?> kali</strong><br><span
