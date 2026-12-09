@@ -3,6 +3,8 @@
 require_once __DIR__ . '/auth.php';
 check_page_access('dashboard.php');
 require_once __DIR__ . '/require.php';
+require_once __DIR__ . '/project_status.php';
+$nilaiLunas = (float) $pdo->query("SELECT COALESCE(SUM(total_biaya),0) FROM tb_estimasi WHERE status_proyek='Selesai'")->fetchColumn();
 
 // Gunakan relasi yang sama dengan laporan agar data tidak lengkap tidak dihitung.
 $estimasiFrom = 'tb_estimasi e
@@ -64,7 +66,7 @@ $labelBulanIni = $namaBulanIndo[$blnIni] . ' ' . $thnIni;
 
 // 6. Data Estimasi Terbaru (Limit 3 Proyek Terakhir)
 $stmtLatest = $pdo->query("
-    SELECT e.kode_estimasi, e.total_biaya, e.tanggal_estimasi, r.nama_ruangan, r.nama_pelanggan
+    SELECT e.status_proyek, e.kode_estimasi, e.total_biaya, e.tanggal_estimasi, r.nama_ruangan, r.nama_pelanggan
     FROM $estimasiFrom
     ORDER BY e.id_estimasi DESC LIMIT 3
 ");
@@ -106,6 +108,7 @@ for ($i = 5; $i >= 0; $i--) {
 
         <!-- MAIN CONTENT -->
         <main class="main-body">
+            <p class="breadcrumb">Nilai proyek selesai &amp; lunas: <strong>Rp <?= number_format($nilaiLunas, 0, ',', '.') ?></strong>. Nilai estimasi mencakup penawaran dan belum tentu menjadi pembayaran.</p>
             <?php require __DIR__ . '/includes/app_toolbar.php'; ?>
             <div class="header-section">
                 <h1 class="main-title">Dashboard</h1>
@@ -194,7 +197,7 @@ for ($i = 5; $i >= 0; $i--) {
                         <?php foreach ($estimasiTerbaru as $row): ?>
                         <div class="recent-item">
                             <div class="left-info">
-                                <div class="est-code"><?= htmlspecialchars( $row['kode_estimasi'] ) ?></div>
+                                <div class="est-code"><?= htmlspecialchars( $row['kode_estimasi'] ) ?><br><small><?= htmlspecialchars(project_status_label($row['status_proyek'])) ?></small></div>
                                 <div class="est-room"><?= htmlspecialchars( $row['nama_ruangan'] ) ?>
                                     (<?= htmlspecialchars( $row['nama_pelanggan'] ) ?>)</div>
                                 <div class="est-date"><?= date( 'd F Y', strtotime($row['tanggal_estimasi']) ) ?></div>

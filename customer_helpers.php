@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . "/project_status.php";
 // Mengamankan teks untuk ditampilkan pada HTML.
 function customer_escape($value)
 {
@@ -8,7 +9,7 @@ function customer_escape($value)
 // Menyediakan pilihan status proyek.
 function customer_statuses()
 {
-    return ['Estimasi', 'Diproses', 'Selesai', 'Dibatalkan'];
+    return array_keys(project_status_labels());
 }
 
 // Membuat token keamanan formulir.
@@ -33,7 +34,7 @@ function customer_check_csrf()
 }
 
 // Mengambil rekap customer dalam periode laporan.
-function customer_report($pdo, $start, $end, $carpet = 0, $method = '')
+function customer_report($pdo, $start, $end, $carpet = 0, $method = '', $status = '')
 {
     $where = 'e.tanggal_estimasi BETWEEN ? AND ?';
     $params = [$start, $end];
@@ -44,6 +45,10 @@ function customer_report($pdo, $start, $end, $carpet = 0, $method = '')
     if ($method !== '') {
         $where .= ' AND e.metode_pemasangan=?';
         $params[] = $method;
+    }
+    if (isset(project_status_labels()[$status])) {
+        $where .= ' AND e.status_proyek=?';
+        $params[] = $status;
     }
     $stmt = $pdo->prepare("SELECT c.*, COALESCE(p.jumlah,0) AS jumlah_periode, COALESCE(p.nilai,0) AS nilai_periode,
        COALESCE(a.jumlah,0) AS jumlah_total

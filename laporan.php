@@ -26,6 +26,13 @@ $sql = "
     WHERE e.tanggal_estimasi BETWEEN ? AND ?
 ";
 $params = [$tglMulai, $tglSelesai];
+$filterStatus = (string) ($_GET['status'] ?? '');
+if (!isset(project_status_labels()[$filterStatus])) $filterStatus = '';
+if ($filterStatus !== '') {
+    $sql .= ' AND e.status_proyek=?';
+    $params[] = $filterStatus;
+}
+
 
 if ($filterKarpet > 0) {
     $sql .= ' AND e.id_karpet = ?';
@@ -46,7 +53,8 @@ $customerReport = customer_report(
     $tglMulai,
     $tglSelesai,
     $filterKarpet,
-    $filterMetode
+    $filterMetode,
+    $filterStatus
 );
 
 // Hitung total akumulasi
@@ -55,12 +63,14 @@ $totMeterLari = 0;
 $totLuasBersih = 0;
 $totWaste = 0;
 $totBiaya = 0;
+$totLunas = 0;
 
 foreach ($dataLaporan as $row) {
     $totMeterLari += $row['total_meter_lari'];
     $totLuasBersih += $row['total_luas'];
     $totWaste += $row['luas_waste'];
     $totBiaya += $row['total_biaya'];
+    if ($row['status_proyek'] === 'Selesai') $totLunas += $row['total_biaya'];
 }
 ?>
 <!DOCTYPE html>
@@ -88,9 +98,14 @@ foreach ($dataLaporan as $row) {
             <p class="breadcrumb">Pantau nilai proyek, penggunaan material, dan
                 perkembangan customer.</p>
 
+            <p>Nilai proyek selesai &amp; lunas dalam filter: <strong>Rp <?= number_format($totLunas, 0, ',', '.') ?></strong>. Total estimasi mencakup semua status yang dipilih dan bukan total pembayaran.</p>
             <!-- FORM FILTER PERIODE & KRITERIA -->
             <div class="report-filter-card">
                 <form method="GET" class="filter-form-grid">
+                    <div class="filter-item"><label>Status proyek</label><select name="status">
+                        <option value="">Semua status</option>
+                        <?php foreach (project_status_labels() as $value=>$label): ?><option value="<?= $value ?>" <?= $filterStatus === $value ? 'selected' : '' ?>><?= $label ?></option><?php endforeach; ?>
+                    </select></div>
                     <div class="filter-item">
                         <label>Periode Tanggal Mulai</label>
                         <input type="date" name="tgl_mulai" value="<?= htmlspecialchars( $tglMulai ) ?>"
@@ -165,7 +180,7 @@ foreach ($dataLaporan as $row) {
                     style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
                     <h3 class="box-title" style="margin-bottom: 0;">Rincian Transaksi
                         Estimasi</h3>
-                    <a href="cetak_laporan.php?tgl_mulai=<?= urlencode( $tglMulai ) ?>&tgl_selesai=<?= urlencode( $tglSelesai ) ?>&id_karpet=<?= $filterKarpet ?>&metode=<?= urlencode( $filterMetode ) ?>"
+                    <a href="cetak_laporan.php?tgl_mulai=<?= urlencode( $tglMulai ) ?>&tgl_selesai=<?= urlencode( $tglSelesai ) ?>&id_karpet=<?= $filterKarpet ?>&metode=<?= urlencode( $filterMetode ) ?>&status=<?= urlencode($filterStatus) ?>"
                         target="_blank" class="btn-print-report">
                         <svg class="ui-icon" viewBox="0 0 24 24" fill="none"
                             stroke="currentColor" stroke-width="1.7"
@@ -184,7 +199,7 @@ foreach ($dataLaporan as $row) {
                                 <th>No. Estimasi</th>
                                 <th>Tanggal</th>
                                 <th>Pelanggan / Proyek</th>
-                                <th>Ruangan</th>
+                                <th>Status proyek</th><th>Ruangan</th>
                                 <th>Karpet Roll</th>
                                 <th>Arah & Metode</th>
                                 <th>Kebutuhan Roll</th>
@@ -196,7 +211,7 @@ foreach ($dataLaporan as $row) {
                         <tbody>
                             <?php if (empty($dataLaporan)): ?>
                             <tr>
-                                <td colspan="11"
+                                <td colspan="12"
                                     style="text-align: center; color: #94a3b8; padding: 30px;">
                                     Tidak ditemukan data estimasi pada rentang periode
                                     yang dipilih.
@@ -208,7 +223,7 @@ foreach ($dataLaporan as $row) {
                                 <td><?= $no++ ?></td>
                                 <td><strong><?= htmlspecialchars( $row['kode_estimasi'] ) ?></strong></td>
                                 <td><?= date( 'd/m/Y', strtotime($row['tanggal_estimasi']) ) ?></td>
-                                <td><?= htmlspecialchars( $row['nama_pelanggan'] ) ?></td>
+                                <td><?= htmlspecialchars( $row['nama_pelanggan'] ) ?></td><td><?= customer_escape(project_status_label($row['status_proyek'])) ?></td>
                                 <td><?= htmlspecialchars( $row['nama_ruangan'] ) ?></td>
                                 <td><?= htmlspecialchars( $row['nama_karpet'] ) ?></td>
                                 <td>
@@ -238,7 +253,7 @@ foreach ($dataLaporan as $row) {
                         </tbody>
                         <tfoot>
                             <tr>
-                                <td colspan="7" style="text-align: right;">TOTAL
+                                <td colspan="8" style="text-align: right;">TOTAL
                                     KESELURUHAN:</td>
                                 <td><?= number_format($totMeterLari, 1) ?> m lari</td>
                                 <td>-</td>

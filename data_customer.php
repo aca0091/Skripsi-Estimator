@@ -58,10 +58,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!in_array($status, customer_statuses(), true)) {
             $error = 'Status proyek tidak valid.';
         } else {
-            $stmt = $pdo->prepare(
-                'UPDATE tb_estimasi SET status_proyek=? WHERE id_estimasi=? AND id_customer=?'
-            );
-            $stmt->execute([$status, (int) ($_POST['id_estimasi'] ?? 0), $id]);
+            try {
+                project_update_status($pdo, (int) ($_POST['id_estimasi'] ?? 0), $status, $id);
+            } catch (InvalidArgumentException $e) {
+                http_response_code(422); exit(customer_escape($e->getMessage()));
+            }
             header('Location: data_customer.php?id=' . $id . '&saved=1');
             exit();
         }
@@ -270,7 +271,7 @@ $customers = $stmt->fetchAll();
                                 <td><?= date('d/m/Y', strtotime($project['tanggal_estimasi'])) ?></td>
                                 <td class="customer-nowrap">Rp <?= number_format( $project['total_biaya'], 0, ',', '.' ) ?></td>
                                 <td>
-                                    <form method="post" class="customer-form">
+                                    <form method="post" class="customer-form" onsubmit="return confirm('Simpan status untuk seluruh ruangan dalam penawaran ini? Pilih Selesai &amp; lunas hanya jika pekerjaan selesai dan pembayaran lunas.')">
                                         <input type="hidden" name="csrf"
                                             value="<?= customer_csrf() ?>">
                                         <input type="hidden" name="action" value="status">
@@ -278,8 +279,8 @@ $customers = $stmt->fetchAll();
                                             value="<?= (int) $project[ 'id_estimasi' ] ?>">
                                         <select aria-label="Status <?= customer_escape( $project['kode_estimasi'] ) ?>"
                                             name="status_proyek">
-                                            <?php foreach ( customer_statuses() as $status ): ?><option <?= $status === $project['status_proyek'] ? 'selected' : '' ?>>
-                                                <?= $status ?></option>
+                                            <?php foreach ( customer_statuses() as $status ): ?><option value="<?= customer_escape($status) ?>" <?= $status === $project['status_proyek'] ? 'selected' : '' ?>>
+                                                <?= customer_escape(project_status_label($status)) ?></option>
                                             <?php endforeach; ?>
                                         </select><button
                                             class="customer-button">Simpan</button>

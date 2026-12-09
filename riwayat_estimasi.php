@@ -5,6 +5,15 @@ check_page_access('riwayat_estimasi.php');
 require_once __DIR__ . '/require.php';
 
 require_once __DIR__ . '/quotation_helpers.php';
+require_once __DIR__ . '/project_status.php';
+$error = '';
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['ubah_status'])) {
+    quotation_check_token();
+    try {
+        project_update_status($pdo, (int) $_POST['ubah_status'], (string) ($_POST['status_proyek'] ?? ''));
+        header('Location: riwayat_estimasi.php?' . http_build_query(array_merge(array_intersect_key($_GET, array_flip(['search','bulan','status'])), ['saved'=>1]))); exit;
+    } catch (InvalidArgumentException $e) { $error = $e->getMessage(); }
+}
 // Penghapusan satu penawaran beserta seluruh estimasinya dilakukan atomik.
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['hapus'])) {
     quotation_check_token();
@@ -44,12 +53,17 @@ $sql = "
     WHERE 1=1
 ";
 $params = [];
+$statusFilter = (string) ($_GET['status'] ?? '');
+if (isset(project_status_labels()[$statusFilter])) {
+    $sql .= ' AND e.status_proyek=?';
+    $params[] = $statusFilter;
+}
 
 if ($search !== '') {
     $sql .=
-        ' AND (e.kode_estimasi LIKE ? OR r.nama_pelanggan LIKE ? OR r.nama_ruangan LIKE ?)';
+        ' AND (e.kode_estimasi LIKE ? OR r.nama_pelanggan LIKE ? OR r.nama_ruangan LIKE ? OR q.kode_penawaran LIKE ?)';
     $like = "%$search%";
-    array_push($params, $like, $like, $like);
+    array_push($params, $like, $like, $like, $like);
 }
 
 if ($bulanFilter !== '') {
@@ -102,6 +116,9 @@ foreach ($stmt->fetchAll() as $row) {
             <p class="breadcrumb">Beranda / Riwayat Estimasi / Arsip Kalkulasi Optimasi
                 ILP</p>
 
+            <p class="breadcrumb">Selesai &amp; lunas berarti pekerjaan sudah dieksekusi dan dibayar penuh. Penawaran yang ditolak dicatat sebagai Tidak jadi / ditolak. Status berlaku untuk seluruh ruangan dalam satu penawaran.</p>
+            <?php if ($error): ?><p role="alert"><?= quotation_escape($error) ?></p><?php endif; ?>
+            <?php if (isset($_GET['saved'])): ?><p role="status">Status proyek berhasil diperbarui.</p><?php endif; ?>
             <!-- BAR FILTER & PENCARIAN -->
             <form method="GET" class="filter-bar">
                 <div class="filter-group">
@@ -110,9 +127,13 @@ foreach ($stmt->fetchAll() as $row) {
                         value="<?= htmlspecialchars( $search ) ?>" style="width: 260px;">
                     <input type="month" name="bulan" class="filter-inp"
                         value="<?= htmlspecialchars( $bulanFilter ) ?>">
+                    <select name="status" class="filter-inp" aria-label="Filter status proyek">
+                        <option value="">Semua status</option>
+                        <?php foreach (project_status_labels() as $value => $label): ?><option value="<?= $value ?>" <?= $statusFilter === $value ? 'selected' : '' ?>><?= $label ?></option><?php endforeach; ?>
+                    </select>
                     <button type="submit" class="btn-wizard btn-next"
                         style="padding: 8px 16px; font-size:12px;">Filter</button>
-                    <?php if ($search !== '' || $bulanFilter !== ''): ?>
+                    <?php if ($search !== '' || $bulanFilter !== '' || $statusFilter !== ''): ?>
                     <a href="riwayat_estimasi.php"
                         style="font-size: 12px; color: #dc2626; text-decoration:none;">Reset</a>
                     <?php endif; ?>
@@ -137,13 +158,13 @@ foreach ($stmt->fetchAll() as $row) {
                                 <th>Arah & Metode</th>
                                 <th>Luas & Waste</th>
                                 <th>Total Biaya</th>
-                                <th>Aksi</th>
+                                <th>Status proyek</th><th>Aksi</th>
                             </tr>
                         </thead>
                         <tbody>
                             <?php if (empty($riwayatList)): ?>
                             <tr>
-                                <td colspan="9"
+                                <td colspan="10"
                                     style="text-align: center; color: #94a3b8; padding: 30px;">
                                     Belum ada riwayat estimasi yang tersimpan sesuai
                                     filter.
@@ -170,6 +191,15 @@ foreach ($stmt->fetchAll() as $row) {
                                 </td>
                                 <td><strong style="color: #0f172a;">Rp
                                         <?= number_format( $row['total_biaya'], 0, ',', '.' ) ?></strong></td>
+                                <td>
+                                    <form method="post" class="project-status-form" onsubmit="return confirm('Simpan status untuk seluruh penawaran? Selesai &amp; lunas berarti pekerjaan selesai dan pembayaran sudah lunas.')">
+                                        <input type="hidden" name="csrf" value="<?= quotation_token() ?>">
+                                        <select name="status_proyek" aria-label="Status <?= quotation_escape($row['kode_estimasi']) ?>">
+                                            <?php foreach (project_status_labels() as $value => $label): ?><option value="<?= $value ?>" <?= $row['status_proyek'] === $value ? 'selected' : '' ?>><?= $label ?></option><?php endforeach; ?>
+                                        </select>
+                                        <button name="ubah_status" value="<?= (int)$row['id_estimasi'] ?>">Simpan status</button>
+                                    </form>
+                                </td>
                                 <td>
                                     <div class="action-group">
                                         <a href="cetak_estimasi.php?id=<?= $row[ 'id_estimasi' ] ?>"

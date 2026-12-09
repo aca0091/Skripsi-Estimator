@@ -3,6 +3,7 @@
 require_once __DIR__ . '/auth.php';
 check_page_access('cetak_estimasi.php');
 require_once __DIR__ . '/require.php';
+require_once __DIR__ . '/project_status.php';
 
 $quotationId = (int) ($_GET['penawaran'] ?? 0);
 if (!$quotationId && (isset($_GET['id']) || isset($_GET['id_estimasi']))) {
@@ -490,7 +491,7 @@ $nextLang = $lang === 'id' ? 'en' : 'id';
         <table class="meta-table">
             <tr>
                 <td width="16%"><strong><?= $t['no_ref'] ?></strong></td>
-                <td width="38%">: <?= htmlspecialchars( $est['kode_estimasi'] ?? 'EST-' . $est['id_estimasi'] ) ?></td>
+                <td width="38%">: <?= htmlspecialchars( $est['kode_estimasi'] ?? 'EST-' . $est['id_estimasi'] ) ?><br>Status: <?= htmlspecialchars(project_status_label($est['status_proyek'])) ?></td>
                 <td width="16%"><strong><?= $t['date'] ?></strong></td>
                 <td width="30%">: <?= $lang === 'en'
                 ? date('F d, Y', strtotime($est['tanggal_estimasi'] ?? 'now'))

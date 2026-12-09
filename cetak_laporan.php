@@ -19,6 +19,13 @@ $sql = "
     WHERE e.tanggal_estimasi BETWEEN ? AND ?
 ";
 $params = [$tglMulai, $tglSelesai];
+$filterStatus = (string) ($_GET['status'] ?? '');
+if (!isset(project_status_labels()[$filterStatus])) $filterStatus = '';
+if ($filterStatus !== '') {
+    $sql .= ' AND e.status_proyek=?';
+    $params[] = $filterStatus;
+}
+
 
 if ($filterKarpet > 0) {
     $sql .= ' AND e.id_karpet = ?';
@@ -39,19 +46,22 @@ $customerReport = customer_report(
     $tglMulai,
     $tglSelesai,
     $filterKarpet,
-    $filterMetode
+    $filterMetode,
+    $filterStatus
 );
 
 $totMeterLari = 0;
 $totLuasBersih = 0;
 $totWaste = 0;
 $totBiaya = 0;
+$totLunas = 0;
 
 foreach ($dataLaporan as $row) {
     $totMeterLari += $row['total_meter_lari'];
     $totLuasBersih += $row['total_luas'];
     $totWaste += $row['luas_waste'];
     $totBiaya += $row['total_biaya'];
+    if ($row['status_proyek'] === 'Selesai') $totLunas += $row['total_biaya'];
 }
 ?>
 <!DOCTYPE html>
@@ -290,6 +300,7 @@ foreach ($dataLaporan as $row) {
             Periode: <?= date('d/m/Y', strtotime($tglMulai)) ?> s/d <?= date( 'd/m/Y', strtotime($tglSelesai) ) ?>
         </div>
 
+        <p>Status: <?= customer_escape($filterStatus ? project_status_label($filterStatus) : 'Semua status') ?>. Nilai selesai &amp; lunas: Rp <?= number_format($totLunas, 0, ',', '.') ?>. Total estimasi bukan total pembayaran.</p>
         <table class="report-table">
             <thead>
                 <tr>
@@ -297,7 +308,7 @@ foreach ($dataLaporan as $row) {
                     <th width="10%">No. Estimasi</th>
                     <th width="9%">Tanggal</th>
                     <th width="16%">Pelanggan</th>
-                    <th width="14%">Nama Ruangan</th>
+                    <th>Status proyek</th><th width="14%">Nama Ruangan</th>
                     <th width="14%">Bahan Karpet</th>
                     <th width="7%">Arah</th>
                     <th width="9%">Metode</th>
@@ -309,7 +320,7 @@ foreach ($dataLaporan as $row) {
             <tbody>
                 <?php if (empty($dataLaporan)): ?>
                 <tr>
-                    <td colspan="11" class="text-center" style="padding: 20px;">Tidak ada
+                    <td colspan="12" class="text-center" style="padding: 20px;">Tidak ada
                         transaksi estimasi pada periode ini.</td>
                 </tr>
                 <?php else: ?>
@@ -318,7 +329,7 @@ foreach ($dataLaporan as $row) {
                     <td class="text-center"><?= $no++ ?></td>
                     <td><strong><?= htmlspecialchars( $row['kode_estimasi'] ) ?></strong></td>
                     <td class="text-center"><?= date( 'd/m/Y', strtotime($row['tanggal_estimasi']) ) ?></td>
-                    <td><?= htmlspecialchars($row['nama_pelanggan']) ?></td>
+                    <td><?= htmlspecialchars($row['nama_pelanggan']) ?></td><td><?= customer_escape(project_status_label($row['status_proyek'])) ?></td>
                     <td><?= htmlspecialchars($row['nama_ruangan']) ?></td>
                     <td><?= htmlspecialchars($row['nama_karpet']) ?></td>
                     <td class="text-center"><?= htmlspecialchars( $row['arah_pemasangan'] ) ?></td>
@@ -332,7 +343,7 @@ foreach ($dataLaporan as $row) {
             </tbody>
             <tfoot>
                 <tr style="font-weight: bold; background: var(--bg-table-header);">
-                    <td colspan="8" class="text-right">TOTAL REKAPITULASI:</td>
+                    <td colspan="9" class="text-right">TOTAL REKAPITULASI:</td>
                     <td class="text-center"><?= number_format($totMeterLari, 1) ?> m</td>
                     <td class="text-center"><?= number_format($totWaste, 1) ?> m²</td>
                     <td class="text-right" style="color: var(--brand-color);">Rp

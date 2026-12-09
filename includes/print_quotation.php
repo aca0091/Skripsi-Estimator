@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../quotation_helpers.php';
+require_once __DIR__ . '/../project_status.php';
 
 // Ambil data induk penawaran dan rincian estimasi untuk satu dokumen cetak.
 $query = $pdo->prepare('SELECT * FROM tb_penawaran WHERE id_penawaran=?');
@@ -243,7 +244,7 @@ $labels = [
                 </div>
                 <div>
                     <?= $word( 'No. Penawaran', 'Quotation No.') ?>:
-                    <strong><?= quotation_escape( $quote['kode_penawaran']) ?></strong>
+                    <strong><?= quotation_escape( $quote['kode_penawaran']) ?></strong><p>Status: <?= quotation_escape(project_status_label($rows[0]['status_proyek'] ?? 'Estimasi')) ?></p>
                     <p><?= $word('Tanggal', 'Date') ?>: <?= date( 'd/m/Y', strtotime($quote['tanggal_penawaran'])) ?> · <?= count($rows) ?> <?= $word('estimasi', 'estimates') ?></p>
                 </div>
             </div>

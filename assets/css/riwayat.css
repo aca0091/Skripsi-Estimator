@@ -217,3 +217,8 @@
     flex-wrap: wrap;
     gap: 10px;
 }
+
+.project-status-form { display: grid; gap: 8px; min-width: 190px; }
+.project-status-form select, .project-status-form button { padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; font: inherit; }
+.project-status-form button { background: #eff6ff; color: #1d4ed8; cursor: pointer; }
+.filter-group { flex-wrap: wrap; }

@@ -9,7 +9,7 @@
     <p class="customer-note">Total customer: terdaftar atau memiliki proyek sampai akhir
         periode. Customer baru: terdaftar pada periode terpilih. Customer berproyek dan
         repeat mengikuti filter proyek. Repeat: memiliki lebih dari satu proyek sampai
-        akhir periode. Semua status proyek dihitung, termasuk Dibatalkan. Tanggal daftar
+        akhir periode. Rekap periode mengikuti filter status. Jumlah proyek sampai akhir periode mencakup semua status, termasuk Tidak jadi / ditolak. Tanggal daftar
         customer hasil migrasi mengikuti proyek paling awal yang tercatat.</p>
     <div class="customer-table-wrap">
         <table class="customer-table">
