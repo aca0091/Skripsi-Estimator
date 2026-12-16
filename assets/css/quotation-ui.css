@@ -1,0 +1,60 @@
+/* Shared presentation for estimate review and quotation totals. */
+.quotation-page .card-box { margin-bottom: 20px; }
+.quote-customer-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 20px; padding-bottom: 18px; border-bottom: 1px solid #e8edf5; }
+.quote-eyebrow { display: block; font-size: 11px; color: #798399; margin-bottom: 5px; }
+.quote-customer-heading h2 { font-size: 16px; line-height: 1.5; color: #28344d; margin: 0 0 4px; }
+.quote-customer-heading p, .quote-help { font-size: 12px; line-height: 1.7; color: #798399; }
+.quote-count, .quote-optional { background: #f0f2ff; color: #5864cc; border-radius: 6px; padding: 5px 9px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.quote-rows { display: grid; gap: 12px; }
+.quote-row { display: flex; align-items: flex-start; gap: 16px; padding: 18px; border: 1px solid #e5eaf3; border-radius: 10px; }
+.quote-row img { width: 100px; height: 90px; object-fit: contain; border-radius: 8px; border: 1px solid #edf0f6; }
+.quote-row-content { flex: 1; min-width: 0; }
+.quote-row h3 { font-size: 14px; line-height: 1.5; margin: 0 0 7px; color: #28344d; overflow-wrap: anywhere; }
+.quote-row p { font-size: 12px; color: #6c7890; line-height: 1.8; margin: 0; }
+.quote-row-price { display: inline-block; font-size: 14px; color: #28344d; margin-top: 8px; }
+.quote-row small { font-size: 11px; color: #798399; }
+.quote-row details { margin-top: 12px; font-size: 12px; line-height: 1.8; color: #65728c; }
+.quote-row summary { cursor: pointer; color: #5864cc; font-weight: 600; }
+.quote-row details ul { padding-left: 18px; margin: 8px 0 0; }
+.quote-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px; }
+.quotation-page .btn-wizard, #panelStep4 .btn-wizard { display: inline-flex; align-items: center; justify-content: center; padding: 11px 16px; min-height: 40px; font-size: 12px; line-height: 1.5; border-radius: 8px; text-decoration: none; }
+.quotation-page .quote-remove { padding: 7px 12px; min-height: 32px; color: #b4535c; border-color: #f0dce0; }
+.quotation-page .btn-wizard:disabled { opacity: .5; cursor: not-allowed; }
+#quoteForm .box-title { margin: 0 0 16px; }
+.quote-subtotal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 13px; color: #65728c; padding-bottom: 16px; border-bottom: 1px solid #e8edf5; margin-bottom: 16px; }
+.quote-subtotal strong { color: #28344d; font-variant-numeric: tabular-nums; }
+.quote-help { margin: 0 0 14px; }
+#quoteForm .quote-actions { border-top: 1px solid #e8edf5; padding-top: 18px; justify-content: flex-end; }
+.estimate-discounts { margin-top: 24px; padding-top: 20px; border-top: 1px solid #e8edf5; }
+.estimate-discounts .box-title { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; }
+.discount-table-scroll { overflow-x: auto; border: 1px solid #e5eaf3; border-radius: 10px; }
+#panelStep4 .discount-table { margin: 0; min-width: 680px; }
+#panelStep4 .discount-table th, #panelStep4 .discount-table td { padding: 12px 14px; font-size: 12px; vertical-align: middle; }
+#panelStep4 .discount-table thead th { background: #f7f9fc; color: #65728c; font-weight: 600; text-align: left; white-space: nowrap; }
+#panelStep4 .discount-table tbody th { background: #fff; color: #3e4c65; text-align: left; font-weight: 600; }
+#panelStep4 .discount-table td { font-variant-numeric: tabular-nums; }
+#panelStep4 .discount-table td:nth-child(2), #panelStep4 .discount-table td:last-child { white-space: nowrap; }
+#panelStep4 .discount-table th:last-child { text-align: right; }
+#panelStep4 .discount-table .form-ctrl { min-height: 36px; padding: 8px 11px; font-size: 12px; border-radius: 7px; box-shadow: none; }
+#panelStep4 .discount-table td:nth-child(3), #panelStep4 .discount-table td:nth-child(4) { width: 20%; }
+.cost-summary { margin-top: 18px; margin-left: auto; max-width: 480px; padding: 16px 18px; border: 1px solid #e5e9f5; background: #f8f9fd; border-radius: 10px; }
+.cost-summary p { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; font-size: 12px; line-height: 1.7; color: #6c7890; margin: 0 0 9px; }
+.cost-summary strong { color: #28344d; text-align: right; font-variant-numeric: tabular-nums; }
+.cost-summary .cost-summary-final { border-top: 1px solid #dfe5f1; padding-top: 12px; margin: 12px 0 0; color: #354260; font-size: 13px; font-weight: 600; }
+.cost-summary-final strong { color: #5563d5; font-size: 19px; }
+#discount-error:empty, #discountError:empty { display: none; }
+#discount-error, #discountError { font-size: 12px; margin-top: 10px; }
+.estimate-final-actions, .estimate-submit-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.estimate-final-actions { align-items: center; }
+@media (max-width: 700px) {
+    .quote-customer-heading { align-items: flex-start; flex-wrap: wrap; }
+    .quote-row { flex-wrap: wrap; padding: 14px; }
+    .quote-row img { width: 70px; height: 70px; }
+    .quote-row-content { flex-basis: 65%; }
+    .cost-summary { max-width: none; padding: 14px; }
+    .cost-summary p { gap: 12px; }
+    .cost-summary-final strong { font-size: 16px; }
+    .estimate-submit-actions { width: 100%; }
+    .estimate-submit-actions .btn-wizard, #quoteForm .quote-actions .btn-wizard { flex: 1 1 180px; }
+    #quoteForm .form-row-2 { grid-template-columns: 1fr; }
+}

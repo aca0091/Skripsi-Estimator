@@ -470,3 +470,31 @@
 .modal-close-btn:hover {
     color: #0f172a;
 }
+
+/* Pilihan cara memasukkan ruangan. */
+.room-entry-options { border: 0; padding: 0; margin: 18px 0 14px; min-width: 0; }
+.room-entry-options legend { font-size: 12px; font-weight: 600; color: #475569; padding: 0 12px 0 0; }
+.room-entry-help { color: #64748b; font-size: 13px; line-height: 1.5; margin: 0 0 10px; }
+.room-entry-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.room-entry-card { position: relative; display: flex; align-items: center; gap: 10px; padding: 12px 38px 12px 14px; border: 1px solid #dce3ef; border-radius: 9px; cursor: pointer; background: #fff; transition: border-color .15s, background .15s, box-shadow .15s; }
+.room-entry-card:hover { border-color: #939cea; background: #fafaff; }
+.room-entry-card:has(input:checked) { border-color: #5965df; background: #f5f6ff; box-shadow: 0 0 0 1px #5965df; }
+.room-entry-card:has(input:focus-visible) { outline: 3px solid #a5b4fc; outline-offset: 4px; }
+.room-entry-card input[type='radio'] { position: absolute; top: 50%; transform: translateY(-50%); right: 14px; width: 16px; height: 16px; margin: 0; accent-color: #5965df; }
+.room-entry-icon { display: grid; place-items: center; flex: 0 0 34px; height: 34px; border-radius: 8px; color: #64748b; background: #f1f5f9; }
+.room-entry-icon svg { width: 20px; height: 20px; }
+.room-entry-card:has(input:checked) .room-entry-icon { background: #e6e9ff; color: #515dd2; }
+.room-entry-copy { display: flex; flex-direction: column; gap: 3px; }
+.room-entry-copy strong { color: #26324b; font-size: 13px; }
+.room-entry-copy > span { color: #64748b; font-size: 12px; line-height: 1.5; }
+.room-entry-panel { background: #f8faff; border: 1px solid #e4e9f4; padding: 16px; border-radius: 10px; }
+.room-entry-panel[hidden] { display: none; }
+.room-entry-panel h4 { margin: 0 0 6px; font-size: 13px; color: #26324b; }
+.room-entry-panel .upload-dropzone { margin: 0; background: #fff; border-color: #bac4ef; padding: 18px 14px; }
+.room-entry-panel .upload-dropzone:focus-visible { outline: 3px solid #a5b4fc; outline-offset: 3px; }
+#simpleRoomSummary { margin: 4px 0 0; padding: 10px 12px; border-radius: 9px; background: #edf0ff; color: #414da6; font-size: 13px; line-height: 1.7; }
+@media (max-width: 700px) {
+    .room-entry-grid { grid-template-columns: 1fr; }
+    .room-entry-panel { padding: 14px; }
+    .room-entry-card { padding: 12px 38px 12px 14px; }
+}

@@ -161,7 +161,7 @@ if (
     <title>Modul Estimasi Karpet - CV. Plastik Indah</title>
     <link rel="icon" type="image/png" href="assets/images/logo_estimasi.png">
     <link rel="stylesheet" href="assets/css/dash.css?v=20261123-sidebar2">
-    <link rel="stylesheet" href="assets/css/estimasi.css">
+    <link rel="stylesheet" href="assets/css/estimasi.css?v=20261216-roomcards-compact">
     <style>
         .calculation-status {
             display: flex;
@@ -268,6 +268,7 @@ if (
     </style>
     <link rel="stylesheet" href="assets/css/app-theme.css?v=20261123-1">
     <link rel="stylesheet" href="assets/css/form-polish.css?v=20261124-2">
+    <link rel="stylesheet" href="assets/css/quotation-ui.css?v=20261216-1">
 </head>
 <body>
     <div class="app-layout">
@@ -383,9 +384,39 @@ if (
                             </div>
                         </div>
 
-                        <label class="form-lbl">Upload Sketsa Denah 2D Ruangan <span
-                                style="color:#ef4444;">*</span></label>
-                        <div class="upload-dropzone"
+                        <fieldset class="room-entry-options">
+                            <legend>Pilih cara mengukur ruangan</legend>
+                            <p class="room-entry-help">Sudah tahu ukurannya? Isi langsung. Punya denah? Unggah gambarnya.</p>
+                            <input type="hidden" id="roomInputMode" value="simple">
+                            <div class="room-entry-grid">
+                                <label class="room-entry-card">
+                                    <input type="radio" name="room_input_choice" value="simple" checked onchange="changeRoomInputMode(this.value)">
+                                    <span class="room-entry-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M5 2h14M2 5v14M9 5v3m4-3v3m4-3v3"/></svg></span>
+                                    <span class="room-entry-copy"><strong>Ukuran langsung</strong><span>Panjang × lebar, tanpa gambar.</span></span>
+                                </label>
+                                <label class="room-entry-card">
+                                    <input type="radio" name="room_input_choice" value="image" onchange="changeRoomInputMode(this.value)">
+                                    <span class="room-entry-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m3 17 6-6 4 4 3-3 5 5"/><circle cx="8" cy="8" r="1.5"/></svg></span>
+                                    <span class="room-entry-copy"><strong>Unggah denah</strong><span>Foto atau sketsa untuk bentuk ruangan lainnya.</span></span>
+                                </label>
+                            </div>
+                        </fieldset>
+                        <div id="simpleRoomInputs" class="room-entry-panel">
+                            <h4>Berapa ukuran ruangannya?</h4>
+                            <p class="room-entry-help">Gunakan satuan meter. Contoh: panjang 5 m dan lebar 8 m.</p>
+                            <div class="form-row-2">
+                                <div><label class="form-lbl" for="simpleLength">Panjang (m)</label>
+                                    <input id="simpleLength" type="number" class="form-ctrl" min="0.001" max="10000" step="any" placeholder="Contoh: 5" oninput="updateSimpleRoomSummary()"></div>
+                                <div><label class="form-lbl" for="simpleWidth">Lebar (m)</label>
+                                    <input id="simpleWidth" type="number" class="form-ctrl" min="0.001" max="10000" step="any" placeholder="Contoh: 8" oninput="updateSimpleRoomSummary()"></div>
+                            </div>
+                            <p id="simpleRoomSummary" role="status" aria-live="polite">Isi panjang dan lebar untuk melihat luas ruangan.</p>
+                        </div>
+                        <div id="imageRoomInputs" class="room-entry-panel" hidden>
+                        <h4>Tambahkan denah ruangan</h4>
+                        <p class="room-entry-help">Pilih gambar tampak atas yang jelas. Setelah diunggah, tentukan batas ruangan dan ukuran sisinya.</p>
+                        <div class="upload-dropzone" role="button" tabindex="0" aria-label="Pilih gambar denah"
+                            onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); document.getElementById('inputLayoutFile').click(); }"
                             onclick="document.getElementById('inputLayoutFile').click()">
                             <span class="upload-icon"><svg class="ui-icon"
                                     viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -396,7 +427,7 @@ if (
                                     <path d="m3 17 6-6 4 4 3-3 5 5" />
                                 </svg></span>
                             <div style="font-weight:700; margin-top:6px; color:#1e293b;"
-                                id="txtUploadNama">Klik untuk memilih foto denah layout
+                                id="txtUploadNama">Pilih gambar denah
                             </div>
                             <div style="font-size:12px; color:#94a3b8;">Format sketsa
                                 tampak atas (JPG/PNG) </div>
@@ -405,11 +436,11 @@ if (
                                 onchange="handleImageFile(this)">
                         </div>
 
+                        </div>
                         <div class="action-nav-buttons"
                             style="display:flex; justify-content:flex-end;">
-                            <button type="button" class="btn-wizard btn-next"
-                                onclick="goToStep(2)">Lanjut ke Deteksi Layout (Tahap 2)
-                                ➜</button>
+                            <button type="button" id="roomContinueButton" class="btn-wizard btn-next"
+                                onclick="goToStep(2)">Lanjut ke Pilihan Karpet ➜</button>
                         </div>
                     </div>
                 </div>
@@ -824,10 +855,11 @@ if (
                             </tr>
                         </table>
 
-                        <h3 class="box-title" style="margin-top:24px">Diskon (Opsional)</h3>
-                        <p>Kosongkan jika tanpa diskon. Diskon keseluruhan dapat diisi pada ringkasan penawaran setelah semua estimasi ditambahkan.</p>
-                        <div style="overflow-x:auto">
-                        <table class="result-table-box">
+                        <section class="estimate-discounts" aria-labelledby="discountTitle">
+                        <h3 class="box-title" id="discountTitle">Diskon per item <span class="quote-optional">Opsional</span></h3>
+                        <p class="quote-help">Kosongkan jika tanpa diskon. Diskon keseluruhan dapat ditambahkan di ringkasan penawaran.</p>
+                        <div class="discount-table-scroll" role="region" aria-label="Diskon per item" tabindex="0">
+                        <table class="result-table-box discount-table">
                             <thead><tr><th>Item</th><th>Harga awal</th><th>Jenis diskon</th><th>Nilai diskon</th><th>Setelah diskon</th></tr></thead>
                             <tbody>
                             <?php foreach (['karpet' => 'Karpet', 'sambung' => 'Jasa Sambung', 'obras' => 'Obras', 'lem' => 'Lem', 'pasang' => 'Pemasangan', 'total' => 'Subtotal Estimasi'] as $key => $label): ?>
@@ -843,17 +875,18 @@ if (
                         </table>
                         </div>
                         <p id="discount-error" role="alert" style="color:#b91c1c"></p>
-                        <p>Subtotal setelah diskon item: <strong id="discount-subtotal">Rp 0</strong></p>
-                        <p>Total diskon: <strong id="discount-saving">Rp 0</strong></p>
-                        <p style="font-size:20px">Total akhir: <strong id="discount-final">Rp 0</strong></p>
+                        <div class="cost-summary" aria-live="polite">
+                            <p><span>Subtotal setelah diskon item</span><strong id="discount-subtotal">Rp 0</strong></p>
+                            <p><span>Total diskon</span><strong id="discount-saving">Rp 0</strong></p>
+                            <p class="cost-summary-final"><span>Total estimasi</span><strong id="discount-final">Rp 0</strong></p>
+                        </div>
+                        </section>
 
-                        <div class="action-nav-buttons"
-                            style="display:flex; justify-content:space-between; margin-top:24px;">
+                        <div class="action-nav-buttons estimate-final-actions">
                             <button type="button" class="btn-wizard btn-prev"
                                 onclick="goToStep(3)">⬅ Ubah Parameter (Tahap 3)</button>
-                            <div style="display:flex; gap:10px;">
-                                <button type="button" class="btn-wizard"
-                                    style="background:#475569; color:#fff;"
+                            <div class="estimate-submit-actions">
+                                <button type="button" class="btn-wizard btn-prev"
                                     onclick="submitForm('add_next')">
                                     ＋ Tambah Estimasi Berikutnya
                                 </button>
@@ -937,7 +970,10 @@ if (
         // 2. NAVIGASI STEP WIZARD
         // Memindahkan tahap pengisian estimasi.
         function goToStep(step) {
-            if (step === 1 && currentStep !== 1) resetLayoutEstimate();
+            if (isSimpleRoomMode()) {
+                if (step === 2) step = currentStep >= 3 ? 1 : 3;
+                if (step >= 3 && currentStep === 1 && !prepareSimpleRoom()) return;
+            }
             if (step >= 3 && !validateLayout()) return;
             currentStep = step;
             for (let i = 1; i <= 4; i++) {
@@ -1309,7 +1345,7 @@ if (
                 return false;
             }
             if (error) {
-                goToStep(2);
+                goToStep(isSimpleRoomMode() ? 1 : 2);
                 const message = error;
                 document.getElementById('measurementStatus').textContent = message;
                 alert(message);
@@ -1357,7 +1393,7 @@ if (
     </script>
     <script src="assets/js/dimension-reader.js?v=20261124-lines2"></script>
     <script src="assets/js/edge-dimensions.js?v=3"></script>
-    <script src="assets/js/layout-editor.js?v=20261124-auto1"></script>
+    <script src="assets/js/layout-editor.js?v=20261216-simple2"></script>
     <script src="assets/vendor/tesseract/tesseract.min.js"></script>
     <script src="assets/js/browser-dimension-ocr.js?v=20261124-js1"></script>
     <script src="assets/js/automatic-dimensions.js?v=20261124-lines2"></script>

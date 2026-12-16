@@ -59,50 +59,22 @@ $discount = $draft['discount'] ?? ['type' => 'percent', 'value' => ''];
         <link rel="stylesheet" href="assets/css/estimasi.css" />
         <link rel="stylesheet" href="assets/css/app-theme.css" />
         <link rel="stylesheet" href="assets/css/form-polish.css" />
-        <style>
-            .quote-rows {
-                display: grid;
-                gap: 16px;
-            }
-            .quote-row {
-                border: 1px solid #e2e8f0;
-                border-radius: 12px;
-                padding: 18px;
-                display: flex;
-                gap: 20px;
-                align-items: start;
-            }
-            .quote-row img {
-                width: 130px;
-                height: 110px;
-                object-fit: contain;
-            }
-            .quote-row h3 {
-                margin: 0 0 8px;
-            }
-            .quote-actions {
-                display: flex;
-                gap: 12px;
-                flex-wrap: wrap;
-                margin-top: 20px;
-            }
-            @media (max-width: 650px) {
-                .quote-row {
-                    flex-wrap: wrap;
-                }
-            }
-        </style>
+        <link rel="stylesheet" href="assets/css/quotation-ui.css?v=20261216-1" />
     </head>
-    <body>
+    <body class="quotation-page">
         <div class="app-layout">
             <?php $activePage = 'estimasi'; require __DIR__ . '/includes/sidebar.php'; ?>
             <main class="main-body">
                 <?php require __DIR__ . '/includes/app_toolbar.php'; ?>
                 <h1 class="main-title">Ringkasan Penawaran</h1>
-                <p>Satu pelanggan, satu nomor penawaran, beberapa estimasi.</p>
+                <p class="breadcrumb">Periksa estimasi ruangan dan total biaya sebelum menyimpan penawaran.</p>
                 <div class="card-box">
-                    <strong><?= quotation_escape( $draft['customer_name'] ?? 'Belum ada pelanggan') ?></strong>
-                    <p>Tanggal: <?= quotation_escape( $draft['date'] ?? '—') ?> · <?= count($draft['rows']) ?> estimasi</p>
+                    <div class="quote-customer-heading">
+                        <div><span class="quote-eyebrow">Pelanggan</span>
+                        <h2><?= quotation_escape( $draft['customer_name'] ?? 'Belum ada pelanggan') ?></h2>
+                        <p>Tanggal penawaran: <?= quotation_escape( $draft['date'] ?? '—') ?></p></div>
+                        <span class="quote-count"><?= count($draft['rows']) ?> estimasi ruangan</span>
+                    </div>
                     <!-- DAFTAR ESTIMASI DALAM SATU PENAWARAN -->
                     <div class="quote-rows">
                         <?php foreach ($draft['rows'] as $i => $row): ?>
@@ -110,11 +82,11 @@ $discount = $draft['discount'] ?? ['type' => 'percent', 'value' => ''];
                             <?php if ($row['image']): ?>
                             <img src="<?= quotation_escape( $row['image']) ?>" alt="Denah <?= quotation_escape($row['name']) ?>" />
                             <?php endif; ?>
-                            <div style="flex: 1">
+                            <div class="quote-row-content">
                                 <h3>Estimasi <?= $i + 1 ?> — <?= quotation_escape( $row['name']) ?></h3>
                                 <p><?= quotation_escape( $row['carpet_name']) ?> · <?= quotation_escape($row['method']) ?> · <?= quotation_escape( $row['direction']) ?></p>
                                 <p>Luas: <?= number_format( $row['net_area'], 2, ',', '.') ?> m² · Karpet: <?= number_format($row['meters'], 2, ',', '.') ?> m lari</p>
-                                <strong>Rp <?= number_format( $row['pricing']['subtotal'], 2, ',', '.') ?></strong>
+                                <strong class="quote-row-price">Rp <?= number_format( $row['pricing']['subtotal'], 2, ',', '.') ?></strong>
                                 <small>(setelah diskon item)</small>
                                 <details>
                                     <summary>Rincian biaya</summary>
@@ -138,7 +110,7 @@ $discount = $draft['discount'] ?? ['type' => 'percent', 'value' => ''];
                                 <input type="hidden" name="csrf" value="<?= quotation_token() ?>" />
                                 <button
                                     type="submit"
-                                    class="btn-wizard btn-prev"
+                                    class="btn-wizard btn-prev quote-remove"
                                     name="remove"
                                     value="<?= $i ?>"
                                 >
@@ -161,15 +133,12 @@ $discount = $draft['discount'] ?? ['type' => 'percent', 'value' => ''];
                 <form method="post" class="card-box" id="quoteForm">
                     <input type="hidden" name="draft" value="<?= $key ?>" />
                     <input type="hidden" name="csrf" value="<?= quotation_token() ?>" />
-                    <h3>Total Penawaran</h3>
-                    <p>
+                    <h3 class="box-title">Total Penawaran</h3>
+                    <p class="quote-subtotal">
                         Subtotal seluruh estimasi:
                         <strong>Rp <?= number_format( $subtotal, 2, ',', '.') ?></strong>
                     </p>
-                    <p>
-                        Diskon keseluruhan bersifat opsional dan dihitung sekali dari gabungan
-                        estimasi setelah diskon item.
-                    </p>
+                    <p class="quote-help">Diskon tambahan (opsional) berlaku untuk gabungan seluruh estimasi setelah diskon item.</p>
                     <div class="form-row-2">
                         <div>
                             <label for="discountType" class="form-lbl">Jenis diskon</label>
@@ -193,14 +162,10 @@ $discount = $draft['discount'] ?? ['type' => 'percent', 'value' => ''];
                         </div>
                     </div>
                     <p id="discountError" role="alert" style="color: #b91c1c"><?= quotation_escape( $error) ?></p>
-                    <p>
-                        Potongan:
-                        <strong id="quoteDiscount"></strong>
-                    </p>
-                    <h2>
-                        Total akhir:
-                        <span id="quoteTotal"></span>
-                    </h2>
+                    <div class="cost-summary" aria-live="polite">
+                        <p><span>Diskon keseluruhan</span><strong id="quoteDiscount"></strong></p>
+                        <p class="cost-summary-final"><span>Total penawaran</span><strong id="quoteTotal"></strong></p>
+                    </div>
                     <div class="quote-actions">
                         <button class="btn-wizard btn-next" name="save" <?= !$draft[ 'rows' ] ? 'disabled' : '' ?>>
                             Simpan Penawaran

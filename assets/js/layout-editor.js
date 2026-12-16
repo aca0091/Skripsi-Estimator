@@ -405,7 +405,7 @@ function changeDimensionUnit(unit) {
 
 // Memeriksa kesalahan ukuran ruangan.
 function measurementError() {
-    if (!isImageReady) return 'Unggah gambar ruangan terlebih dahulu.';
+    if (!isImageReady && !isSimpleRoomMode()) return 'Unggah gambar ruangan terlebih dahulu.';
     if (edgeCalibration && !edgeCalibration.complete && !edgeHadPrior)
         return 'Tambahkan ukuran sisi dengan arah berbeda agar skala horizontal dan vertikal diketahui.';
     if (objectDrawing) return 'Selesaikan atau batalkan gambar objek.';
@@ -505,6 +505,7 @@ function resetLayoutEstimate(clearFile = true) {
     invalidateEdgeMeasurements();
     layoutUploadVersion++;
     uploadedImageObj = null;
+    document.getElementById('post_layout_image').value = '';
     isImageReady = false;
     detectedImage = null;
     imageTransform = null;
@@ -1042,4 +1043,45 @@ function drawLayoutObjects() {
             mainCtx.stroke();
         }
     });
+}
+
+// Ruangan persegi panjang memakai jalur hitung dan penyimpanan geometri yang sama.
+function isSimpleRoomMode() {
+    return document.getElementById('roomInputMode').value === 'simple';
+}
+
+function changeRoomInputMode(mode) {
+    if (mode === 'simple' || mode === 'image')
+        document.getElementById('roomInputMode').value = mode;
+    resetLayoutEstimate();
+    const simple = isSimpleRoomMode();
+    document.getElementById('simpleRoomInputs').hidden = !simple;
+    document.getElementById('imageRoomInputs').hidden = simple;
+    document.getElementById('roomContinueButton').textContent = simple
+        ? 'Lanjut ke Pilihan Karpet ➜' : 'Lanjut ke Deteksi Layout (Tahap 2) ➜';
+    updateSimpleRoomSummary();
+}
+
+function simpleRoomDimensions() {
+    return ['simpleLength', 'simpleWidth'].map(id => Number(document.getElementById(id).value));
+}
+
+function updateSimpleRoomSummary() {
+    const [length, width] = simpleRoomDimensions();
+    const valid = [length, width].every(n => Number.isFinite(n) && n >= 0.001 && n <= 10000);
+    document.getElementById('simpleRoomSummary').textContent = valid
+        ? `Luas ruangan: ${(length * width).toLocaleString('id-ID', {maximumFractionDigits: 6})} m². Kebutuhan pembelian mengikuti lebar roll dan arah pemasangan karpet.`
+        : 'Isi panjang dan lebar antara 0,001 dan 10.000 meter.';
+    return valid;
+}
+
+function prepareSimpleRoom() {
+    if (!updateSimpleRoomSummary()) return false;
+    const [length, width] = simpleRoomDimensions();
+    resetLayoutEstimate();
+    document.getElementById('dimPanjang').value = length;
+    document.getElementById('dimLebar').value = width;
+    acceptRoomPoints([[0, 0], [length, 0], [length, width], [0, width]]);
+    document.getElementById('confirmScale').checked = true;
+    return true;
 }
