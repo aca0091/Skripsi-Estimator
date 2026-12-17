@@ -47,6 +47,9 @@ $row = [
 $second = $row;
 $second['name'] = 'Kamar tidur';
 $second['carpet'] = 2;
+$second['method'] = 'Beli Karpet Saja';
+$second['seams'] = 0;
+$second['binding'] = 0;
 $second['pricing'] = calculate_pricing(
     ['karpet' => ['quantity' => 4, 'rate' => 150000]],
     []
@@ -69,6 +72,13 @@ if (
 ) {
     throw new RuntimeException('Penyimpanan grup atau total gagal');
 }
+if ($rows[1]['metode_pemasangan'] !== 'Beli Karpet Saja' ||
+    (float) $rows[1]['total_sambungan'] !== 0.0 ||
+    (float) $rows[1]['total_obras'] !== 0.0 ||
+    (float) $rows[1]['biaya_lem'] !== 0.0 ||
+    (float) $rows[1]['biaya_jasa_pasang'] !== 0.0) {
+    throw new RuntimeException('Pembelian karpet saja menyimpan biaya jasa');
+}
 ob_start();
 require __DIR__ . '/../includes/print_quotation.php';
 $html = ob_get_clean();
@@ -78,6 +88,7 @@ foreach (
         'Kamar tidur',
         'Karpet A',
         'Karpet B',
+        'Beli Karpet Saja',
         $quote['kode_penawaran']
     ]
     as $text

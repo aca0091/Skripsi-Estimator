@@ -577,7 +577,7 @@ $nextLang = $lang === 'id' ? 'en' : 'id';
                     <td class="text-right">Rp 15.000</td>
                     <td class="text-right">Rp <?= number_format( $est['total_obras'] * 15000, 0, ',', '.' ) ?></td>
                 </tr>
-                <?php else: ?>
+                <?php elseif (($est['metode_pemasangan'] ?? '') === 'Permanen'): ?>
                 <tr>
                     <td class="text-center">2</td>
                     <td><?= $t['glue_desc'] ?></td>
@@ -617,7 +617,7 @@ $nextLang = $lang === 'id' ? 'en' : 'id';
                     'Disambung') ===
                 'Permanen'
                     ? $t['method_perm']
-                    : $t['method_seam'] ?></span>
+                    : (($est['metode_pemasangan'] ?? '') === 'Beli Karpet Saja' ? ($lang === 'en' ? 'Carpet Only (No Installation)' : 'Beli Karpet Saja (Tanpa Pemasangan)') : $t['method_seam']) ?></span>
             </div>
             <div class="visual-container">
                 <canvas id="pdfVisualCanvas" width="190" height="90"
@@ -628,8 +628,10 @@ $nextLang = $lang === 'id' ? 'en' : 'id';
                     <?php if ( ($est['metode_pemasangan'] ?? 'Disambung') === 'Disambung' ): ?>
                     <p>• <?= $t['seam_info'] ?> <strong><?= number_format( $est['total_sambungan'], 1 ) ?> m</strong>).</p>
                     <p>• <?= $t['obras_info'] ?> <strong><?= number_format( $est['total_obras'], 1 ) ?> m</strong>).</p>
-                    <?php else: ?>
+                    <?php elseif (($est['metode_pemasangan'] ?? '') === 'Permanen'): ?>
                     <p>• <?= $t['perm_info'] ?></p>
+                    <?php else: ?>
+                    <p>• <?= $lang === 'en' ? 'Carpet only; excludes seaming, edging, adhesive, and installation.' : 'Pembelian karpet saja; tidak termasuk sambung, obras, lem, dan pemasangan.' ?></p>
                     <?php endif; ?>
                     <p>• <?= $t['waste_info'] ?> <strong><?= number_format( $est['luas_waste'] ?? 0, 2 ) ?> m²</strong>.</p>
                 </div>

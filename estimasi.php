@@ -66,8 +66,8 @@ if (
 
     $totalMeterLari = (float) ($_POST['total_meter_lari'] ?? 0);
     $totalSambungan =
-        $metodePasang === 'Permanen' ? 0 : (float) ($_POST['total_sambungan'] ?? 0);
-    $totalObras = $metodePasang === 'Permanen' ? 0 : (float) ($_POST['total_obras'] ?? 0);
+        $metodePasang !== 'Disambung' ? 0 : (float) ($_POST['total_sambungan'] ?? 0);
+    $totalObras = $metodePasang !== 'Disambung' ? 0 : (float) ($_POST['total_obras'] ?? 0);
     $biayaLem = $metodePasang === 'Permanen' ? (float) ($_POST['biaya_lem'] ?? 0) : 0;
     $biayaJasaPasang =
         $metodePasang === 'Permanen' ? (float) ($_POST['biaya_jasa_pasang'] ?? 0) : 0;
@@ -91,9 +91,9 @@ if (
     $lebarRuang = $geometry['height'];
     $luasKotor = $geometry['area'];
     $totalLuas = $luasKotor - $luasObjek;
-    $totalObras = $metodePasang === 'Permanen' ? 0 : $geometry['perimeter'];
+    $totalObras = $metodePasang !== 'Disambung' ? 0 : $geometry['perimeter'];
     try {
-        if (!in_array($metodePasang, ['Disambung', 'Permanen'], true)) {
+        if (!in_array($metodePasang, ['Beli Karpet Saja', 'Disambung', 'Permanen'], true)) {
             throw new InvalidArgumentException('Metode pemasangan tidak valid.');
         }
         $carpetQuery = $pdo->prepare('SELECT harga_per_m_lari FROM tb_karpet WHERE id_karpet=?');
@@ -106,7 +106,7 @@ if (
         if ($metodePasang === 'Disambung') {
             $items['sambung'] = ['quantity' => $_POST['total_sambungan'] ?? 0, 'rate' => $_POST['tarif_sambung'] ?? 25000];
             $items['obras'] = ['quantity' => $totalObras, 'rate' => $_POST['tarif_obras'] ?? 15000];
-        } else {
+        } elseif ($metodePasang === 'Permanen') {
             $items['lem'] = ['quantity' => $totalLuas, 'rate' => $_POST['tarif_lem'] ?? 0];
             $items['pasang'] = ['quantity' => $totalLuas, 'rate' => $_POST['tarif_pasang'] ?? 0];
         }
@@ -658,24 +658,34 @@ if (
                                 </select>
                             </div>
                             <div>
-                                <label class="form-lbl">Metode Pemasangan Karpet</label>
-                                <div style="display:flex; gap:10px;">
+                                <label class="form-lbl">Pilihan Layanan Karpet</label>
+                                <div class="service-options" role="group" aria-label="Pilihan layanan karpet">
+                                    <button type="button" id="btnMetodeBeli" class="form-ctrl"
+                                        aria-pressed="false" onclick="setMetodePemasangan('Beli Karpet Saja')">
+                                        Beli Karpet Saja
+                                        <small>Tanpa jasa pemasangan</small>
+                                    </button>
                                     <button type="button" id="btnMetodeSambung"
                                         class="form-ctrl active"
                                         onclick="setMetodePemasangan('Disambung')"
                                         style="font-weight:700; cursor:pointer;">
-                                        Sambung (Non-Permanen)
+                                        Pemasangan Non-Permanen
+                                        <small>Sambung dan obras tepi</small>
                                     </button>
                                     <button type="button" id="btnMetodePermanen"
                                         class="form-ctrl"
                                         onclick="setMetodePemasangan('Permanen')"
                                         style="font-weight:700; cursor:pointer;">
-                                        Pasang Permanen (Full Lem)
+                                        Pemasangan Permanen
+                                        <small>Lem penuh ke lantai</small>
                                     </button>
                                 </div>
                             </div>
                         </div>
 
+                        <p id="infoBeliKarpet" style="display:none; color:#475569; margin-bottom:14px;">
+                            Hanya menghitung biaya karpet sesuai kebutuhan potongan. Tidak termasuk jasa sambung, obras, lem, dan pemasangan.
+                        </p>
                         <!-- TARIF METODE SAMBUNG -->
                         <div id="boxTarifSambung" class="form-row-2"
                             style="background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:12px; margin-bottom:14px;">
@@ -1008,33 +1018,24 @@ if (
             }
         }
 
-        // 9. METODE PASANG (SAMBUNG VS PERMANEN)
+        // 9. PILIHAN LAYANAN KARPET
         // Mengatur metode pemasangan karpet.
         function setMetodePemasangan(metode) {
             selectedMetode = metode;
             document.getElementById('post_metode').value = metode;
 
-            const btnS = document.getElementById('btnMetodeSambung');
-            const btnP = document.getElementById('btnMetodePermanen');
-            const boxS = document.getElementById('boxTarifSambung');
-            const boxP = document.getElementById('boxTarifPermanen');
-            const rowVS = document.getElementById('rowVSeam');
-            const rowHS = document.getElementById('rowHSeam');
-
-            if (metode === 'Disambung') {
-                btnS.classList.add('active');
-                btnP.classList.remove('active');
-                boxS.style.display = 'grid';
-                boxP.style.display = 'none';
-                if (rowVS) rowVS.style.display = 'flex';
-                if (rowHS) rowHS.style.display = 'flex';
-            } else {
-                btnP.classList.add('active');
-                btnS.classList.remove('active');
-                boxS.style.display = 'none';
-                boxP.style.display = 'grid';
-                if (rowVS) rowVS.style.display = 'none';
-                if (rowHS) rowHS.style.display = 'none';
+            for (const [id, value] of Object.entries({
+                btnMetodeBeli: 'Beli Karpet Saja', btnMetodeSambung: 'Disambung', btnMetodePermanen: 'Permanen'
+            })) {
+                const button = document.getElementById(id);
+                button.classList.toggle('active', metode === value);
+                button.setAttribute('aria-pressed', String(metode === value));
+            }
+            document.getElementById('boxTarifSambung').style.display = metode === 'Disambung' ? 'grid' : 'none';
+            document.getElementById('boxTarifPermanen').style.display = metode === 'Permanen' ? 'grid' : 'none';
+            document.getElementById('infoBeliKarpet').style.display = metode === 'Beli Karpet Saja' ? 'block' : 'none';
+            for (const id of ['rowVSeam', 'rowHSeam']) {
+                document.getElementById(id).style.display = metode === 'Disambung' ? 'flex' : 'none';
             }
 
             runSimulasiDanHitung();
@@ -1143,10 +1144,12 @@ if (
             if (selectedMetode === 'Disambung') {
                 costV = (meterLariV * hargaMLari) + (seamsV * tarifSambung) + (
                     totalKelilingObras * tarifObras);
-            } else {
+            } else if (selectedMetode === 'Permanen') {
                 biayaLemTotal = netArea * tarifLem;
                 biayaPasangTotal = netArea * tarifPasang;
                 costV = (meterLariV * hargaMLari) + biayaLemTotal + biayaPasangTotal;
+            } else {
+                costV = meterLariV * hargaMLari;
             }
 
             document.getElementById('vStripText').innerText =
@@ -1197,7 +1200,7 @@ if (
             document.getElementById('post_nama_objek').value = customNamaObjek;
             document.getElementById('post_luas_bersih').value = netArea;
             document.getElementById('post_obras').value = (selectedMetode ===
-                'Permanen') ? 0 : totalKelilingObras;
+                'Disambung') ? totalKelilingObras : 0;
             document.getElementById('post_biaya_lem').value = (selectedMetode ===
                 'Permanen') ? biayaLemTotal : 0;
             document.getElementById('post_biaya_jasa_pasang').value = (selectedMetode ===
@@ -1206,13 +1209,13 @@ if (
             if (selectedArah === 'Vertikal') {
                 document.getElementById('post_meter_lari').value = meterLariV;
                 document.getElementById('post_sambungan').value = (selectedMetode ===
-                    'Permanen') ? 0 : seamsV;
+                    'Disambung') ? seamsV : 0;
                 document.getElementById('post_waste').value = wasteV;
                 document.getElementById('post_biaya').value = costV;
             } else {
                 document.getElementById('post_meter_lari').value = meterLariH;
                 document.getElementById('post_sambungan').value = (selectedMetode ===
-                    'Permanen') ? 0 : seamsH;
+                    'Disambung') ? seamsH : 0;
                 document.getElementById('post_waste').value = wasteH;
                 document.getElementById('post_biaya').value = costH;
             }
@@ -1248,8 +1251,7 @@ if (
                 document.getElementById('resNamaKarpet').innerText = kSelect.options[
                     kSelect.selectedIndex].dataset.nama;
             }
-            document.getElementById('resMetodePasang').innerText = (selectedMetode ===
-                'Permanen') ? 'Pasang Permanen (Full Lem)' : 'Sambung (Non-Permanen)';
+            document.getElementById('resMetodePasang').innerText = ({ 'Beli Karpet Saja': 'Beli Karpet Saja (Tanpa Pemasangan)', Disambung: 'Pemasangan Non-Permanen', Permanen: 'Pemasangan Permanen (Lem Penuh)' })[selectedMetode];
             document.getElementById('resArahPemasangan').innerText = selectedArah;
             document.getElementById('resLuasBersih').innerText = net.toFixed(2) + ' m²';
             document.getElementById('resMeterLari').innerText = parseFloat(document
@@ -1277,8 +1279,8 @@ if (
                 document.getElementById('rowResBiayaSambung').style.display = 'none';
                 document.getElementById('rowResObras').style.display = 'none';
                 document.getElementById('rowResBiayaObras').style.display = 'none';
-                document.getElementById('rowResBiayaLem').style.display = '';
-                document.getElementById('rowResBiayaPasang').style.display = '';
+                document.getElementById('rowResBiayaLem').style.display = selectedMetode === 'Permanen' ? '' : 'none';
+                document.getElementById('rowResBiayaPasang').style.display = selectedMetode === 'Permanen' ? '' : 'none';
 
                 document.getElementById('resBiayaLem').innerText = 'Rp ' + Math.round(
                     bLem).toLocaleString('id-ID');
@@ -1318,7 +1320,7 @@ if (
                 return net;
             }
             for (const [key, raw] of Object.entries(bases)) {
-                const active = key === 'karpet' || (selectedMetode === 'Permanen' ? ['lem', 'pasang'].includes(key) : ['sambung', 'obras'].includes(key));
+                const active = key === 'karpet' || (selectedMetode === 'Permanen' ? ['lem', 'pasang'].includes(key) : selectedMetode === 'Disambung' && ['sambung', 'obras'].includes(key));
                 document.getElementById('discount-row-' + key).hidden = !active;
                 document.getElementById('discount-value-' + key).disabled = !active;
                 document.getElementById('discount-type-' + key).disabled = !active;

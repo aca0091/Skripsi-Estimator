@@ -55,3 +55,15 @@ assert.equal(element('post_biaya').value, 2100000);
 assert.equal(element('discount-value-obras').disabled, true);
 assert.equal(element('discount-row-obras').hidden, true);
 console.log('Pengujian ringkasan, batas diskon, dan pergantian metode lulus.');
+
+// Beralih dari pemasangan ke pembelian saja harus mengabaikan biaya dan diskon jasa lama.
+context.selectedMetode = 'Beli Karpet Saja';
+element('discount-value-lem').value = 9999999;
+assert.equal(vm.runInContext('updateDiscountSummary()', context), true);
+assert.equal(element('post_biaya').value, 1800000);
+for (const key of ['sambung', 'obras', 'lem', 'pasang']) {
+    assert.equal(element('discount-row-' + key).hidden, true);
+    assert.equal(element('discount-value-' + key).disabled, true);
+    assert.equal(element('discount-type-' + key).disabled, true);
+}
+console.log('Pembelian karpet saja mengabaikan seluruh biaya dan diskon jasa.');
