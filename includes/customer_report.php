@@ -4,17 +4,17 @@
         <div><strong><?= $customerReport['total'] ?></strong>Total Customer</div>
         <div><strong><?= $customerReport['new'] ?></strong>Customer Baru</div>
         <div><strong><?= $customerReport['active'] ?></strong>Customer Berproyek</div>
-        <div><strong><?= $customerReport['repeat'] ?></strong>Repeat Customer</div>
+        <div><strong><?= $customerReport['repeat'] ?></strong>Customer Berulang</div>
     </div>
     <div class="customer-table-wrap">
         <table class="customer-table">
             <thead>
                 <tr>
                     <th>Customer</th>
-                    <th>Proyek dalam Filter</th>
-                    <th>Proyek s.d. Akhir Periode</th>
-                    <th>Nilai dalam Filter</th>
-                    <th>Kategori</th>
+                    <th>Jumlah Proyek Sesuai Pilihan</th>
+                    <th>Total Proyek hingga Tanggal Akhir</th>
+                    <th>Total Estimasi Sesuai Pilihan</th>
+                    <th>Kategori Customer</th>
                 </tr>
             </thead>
             <tbody>
@@ -24,9 +24,9 @@
                     <td><?= (int) $c['jumlah_total'] ?></td>
                     <td>Rp <?= number_format( $c['nilai_periode'], 0, ',', '.' ) ?></td>
                     <td><?= $c['jumlah_total'] > 1
-                    ? 'Repeat Customer'
+                    ? 'Customer Berulang'
                     : ($c['jumlah_total'] == 1
-                        ? 'Satu Proyek'
+                        ? 'Customer dengan 1 Proyek'
                         : 'Belum Ada Proyek') ?></td>
                 </tr><?php endforeach; ?>
                 <?php if ( !$customerReport['rows'] ): ?><tr>
@@ -35,4 +35,9 @@
             </tbody>
         </table>
     </div>
+    <p class="customer-note">
+        &ldquo;Sesuai Pilihan&rdquo; mengikuti rentang tanggal, status proyek, karpet, dan metode pemasangan yang dipilih pada laporan.
+        Total proyek dan kategori customer dihitung dari seluruh riwayat proyek hingga tanggal akhir yang dipilih.
+        Customer berulang adalah customer yang memiliki lebih dari satu proyek.
+    </p>
 </section>
