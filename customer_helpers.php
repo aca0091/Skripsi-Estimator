@@ -50,13 +50,11 @@ function customer_report($pdo, $start, $end, $carpet = 0, $method = '', $status 
         $where .= ' AND e.status_proyek=?';
         $params[] = $status;
     }
-    $stmt = $pdo->prepare("SELECT c.*, COALESCE(p.jumlah,0) AS jumlah_periode, COALESCE(p.nilai,0) AS nilai_periode,
-       COALESCE(a.jumlah,0) AS jumlah_total
+    $stmt = $pdo->prepare("SELECT c.*, p.jumlah AS jumlah_periode, p.nilai AS nilai_periode
        FROM tb_customer c
-       LEFT JOIN (SELECT e.id_customer,COUNT(*) jumlah,SUM(e.total_biaya) nilai FROM tb_estimasi e WHERE $where GROUP BY e.id_customer) p ON p.id_customer=c.id_customer
-       LEFT JOIN (SELECT id_customer,COUNT(*) jumlah FROM tb_estimasi WHERE tanggal_estimasi<=? GROUP BY id_customer) a ON a.id_customer=c.id_customer
-       WHERE (c.tanggal_daftar<=? OR COALESCE(a.jumlah,0)>0) ORDER BY jumlah_periode DESC,c.nama_customer,c.id_customer");
-    $stmt->execute(array_merge($params, [$end, $end]));
+       JOIN (SELECT e.id_customer,COUNT(*) jumlah,SUM(e.total_biaya) nilai FROM tb_estimasi e WHERE $where GROUP BY e.id_customer) p ON p.id_customer=c.id_customer
+       ORDER BY jumlah_periode DESC,c.nama_customer,c.id_customer");
+    $stmt->execute($params);
     $rows = $stmt->fetchAll();
     $new = 0;
     $repeat = 0;
@@ -67,7 +65,7 @@ function customer_report($pdo, $start, $end, $carpet = 0, $method = '', $status 
         }
         if ($row['jumlah_periode'] > 0) {
             $active++;
-            if ($row['jumlah_total'] > 1) {
+            if ($row['jumlah_periode'] > 1) {
                 $repeat++;
             }
         }

@@ -6,7 +6,7 @@ require_once __DIR__ . '/require.php';
 require_once __DIR__ . '/customer_helpers.php';
 
 $tglMulai = isset($_GET['tgl_mulai']) ? $_GET['tgl_mulai'] : date('Y-m-01');
-$tglSelesai = isset($_GET['tgl_selesai']) ? $_GET['tgl_selesai'] : date('Y-m-d');
+$tglSelesai = isset($_GET['tgl_selesai']) ? $_GET['tgl_selesai'] : date('Y-m-t');
 $filterKarpet = isset($_GET['id_karpet']) ? (int) $_GET['id_karpet'] : 0;
 $filterMetode = isset($_GET['metode']) ? $_GET['metode'] : '';
 
