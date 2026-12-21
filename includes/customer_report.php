@@ -1,5 +1,8 @@
 <section class="customer-card">
     <h2>Rekap Customer</h2>
+    <p class="customer-note">
+        Periode: <?= date('d/m/Y', strtotime($tglMulai)) ?> – <?= date('d/m/Y', strtotime($tglSelesai)) ?>
+    </p>
     <div class="customer-metrics">
         <div><strong><?= $customerReport['total'] ?></strong>Total Customer</div>
         <div><strong><?= $customerReport['new'] ?></strong>Customer Baru</div>
@@ -11,9 +14,9 @@
             <thead>
                 <tr>
                     <th>Customer</th>
-                    <th>Jumlah Proyek Sesuai Pilihan</th>
-                    <th>Total Proyek hingga Tanggal Akhir</th>
-                    <th>Total Estimasi Sesuai Pilihan</th>
+                    <th>Jumlah Proyek</th>
+                    <th>Total Proyek</th>
+                    <th>Total Estimasi</th>
                     <th>Kategori Customer</th>
                 </tr>
             </thead>
@@ -36,8 +39,6 @@
         </table>
     </div>
     <p class="customer-note">
-        &ldquo;Sesuai Pilihan&rdquo; mengikuti rentang tanggal, status proyek, karpet, dan metode pemasangan yang dipilih pada laporan.
-        Total proyek dan kategori customer dihitung dari seluruh riwayat proyek hingga tanggal akhir yang dipilih.
-        Customer berulang adalah customer yang memiliki lebih dari satu proyek.
+        Data yang ditampilkan adalah data hasil filter di halaman laporan ini.
     </p>
 </section>
